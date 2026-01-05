@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutsch A1: Der-Die-Das Trainer</title>
+    <style>
+        /* CSS - L'aspetto grafico */
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        .trainer-container {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: bold;
+        }
+
+        .word-card {
+            background: #fdfdfd;
+            padding: 30px 10px;
+            border: 1px solid #eee;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        #german-word {
+            font-size: 3.2rem;
+            margin: 0;
+            color: #2c3e50;
+            transition: color 0.3s ease;
+        }
+
+        #italian-translation {
+            font-style: italic;
+            color: #7f8c8d;
+            margin-top: 10px;
+            font-size: 1.1rem;
+        }
+
+        .article-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        button.btn-article {
+            padding: 18px 5px;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 800;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button.btn-article:active { transform: scale(0.95); }
+        button.btn-article:hover { filter: brightness(1.1); }
+
+        .btn-der { background-color: #3498db; } /* BLU */
+        .btn-die { background-color: #e74c3c; } /* ROSSO */
+        .btn-das { background-color: #2ecc71; } /* VERDE */
+
+        #feedback-msg {
+            margin-top: 25px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            min-height: 30px;
+        }
+
+        .correct-text { color: #2ecc71; }
+        .wrong-text { color: #e74c3c; }
+
+        #next-btn {
+            margin-top: 20px;
+            background-color: #34495e;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            width: 100%;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: none; /* Nascosto finché non indovinano */
+        }
+
+        .final-screen h2 { color: #2ecc71; font-size: 2rem; }
+        .reset-btn { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="trainer-container" id="game-box">
+    <div class="stats">
+        <span>Punti: <span id="score">0</span></span>
+        <span>Parola: <span id="current-index">1</span>/20</span>
+    </div>
+
+    <div class="word-card">
+        <h1 id="german-word">...</h1>
+        <p id="italian-translation">...</p>
+    </div>
+
+    <div class="article-buttons" id="buttons-area">
+        <button onclick="checkArticle('der')" class="btn-article btn-der">DER</button>
+        <button onclick="checkArticle('die')" class="btn-article btn-die">DIE</button>
+        <button onclick="checkArticle('das')" class="btn-article btn-das">DAS</button>
+    </div>
+
+    <div id="feedback-msg"></div>
+    
+    <button id="next-btn" onclick="nextWord()">Prossima parola →</button>
+</div>
+
+<script>
+    /* JAVASCRIPT - La logica del gioco */
+    const vocabulary = [
+        { word: "Tisch", art: "der", it: "tavolo" },
+        { word: "Lampe", art: "die", it: "lampada" },
+        { word: "Buch", art: "das", it: "libro" },
+        { word: "Apfel", art: "der", it: "mela" },
+        { word: "Auto", art: "das", it: "auto" },
+        { word: "Tür", art: "die", it: "porta" },
+        { word: "Stuhl", art: "der", it: "sedia" },
+        { word: "Fenster", art: "das", it: "finestra" },
+        { word: "Katze", art: "die", it: "gatto" },
+        { word: "Hund", art: "der", it: "cane" },
+        { word: "Haus", art: "das", it: "casa" },
+        { word: "Schule", art: "die", it: "scuola" },
+        { word: "Lehrer", art: "der", it: "insegnante (m)" },
+        { word: "Kind", art: "das", it: "bambino" },
+        { word: "Zeitung", art: "die", it: "giornale" },
+        { word: "Computer", art: "der", it: "computer" },
+        { word: "Brot", art: "das", it: "pane" },
+        { word: "Kaffee", art: "der", it: "caffè" },
+        { word: "Banane", art: "die", it: "banana" },
+        { word: "Wasser", art: "das", it: "acqua" }
+    ];
+
+    let currentPos = 0;
+    let score = 0;
+
+    function loadWord() {
+        const item = vocabulary[currentPos];
+        const wordEl = document.getElementById('german-word');
+        
+        wordEl.innerText = item.word;
+        wordEl.style.color = "#2c3e50"; // Reset colore
+        
+        document.getElementById('italian-translation').innerText = "(" + item.it + ")";
+        document.getElementById('current-index').innerText = currentPos + 1;
+        document.getElementById('feedback-msg').innerText = "";
+        document.getElementById('next-btn').style.display = "none";
+        document.getElementById('buttons-area').style.pointerEvents = "auto";
+    }
+
+    function checkArticle(choice) {
+        const correctArt = vocabulary[currentPos].art;
+        const wordDisplay = document.getElementById('german-word');
+        const feedback = document.getElementById('feedback-msg');
+
+        if (choice === correctArt) {
+            score += 10;
+            document.getElementById('score').innerText = score;
+            feedback.innerText = "Richtig! ✅";
+            feedback.className = "correct-text";
+            
+            // Applichiamo il colore didattico alla parola
+            if(choice === 'der') wordDisplay.style.color = "#3498db";
+            if(choice === 'die') wordDisplay.style.color = "#e74c3c";
+            if(choice === 'das') wordDisplay.style.color = "#2ecc71";
+            
+            document.getElementById('next-btn').style.display = "block";
+            document.getElementById('buttons-area').style.pointerEvents = "none"; // Impedisce clic multipli
+        } else {
+            feedback.innerText = "Falsch! Prova ancora ❌";
+            feedback.className = "wrong-text";
+            // Vibrazione visiva per errore
+            wordDisplay.style.transform = "translateX(10px)";
+            setTimeout(() => wordDisplay.style.transform = "translateX(0)", 100);
+        }
+    }
+
+    function nextWord() {
+        currentPos++;
+        if (currentPos < vocabulary.length) {
+            loadWord();
+        } else {
+            document.getElementById('game-box').innerHTML = `
+                <div class="final-screen">
+                    <h2>Ausgezeichnet! 🏆</h2>
+                    <p>Hai ripassato tutti i 20 articoli con successo.</p>
+                    <p>Punteggio Finale: <b>${score}</b></p>
+                    <button class="reset-btn" onclick="location.reload()">Ricomincia</button>
+                </div>
+            `;
+        }
+    }
+
+    // Avvio automatico al caricamento
+    window.onload = loadWord;
+</script>
+
+</body>
+</html>
